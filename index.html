@@ -834,10 +834,23 @@ const BURN_AFFS=[
   {text:"Recovery is productive. Your body needs this.",author:"Nimbus"},
   {text:"It's okay to do less today. Seriously.",author:"Nimbus"}
 ];
+// Shuffle-bag: draws every quote in a pool once (in random order) before
+// any repeat, instead of plain Math.random() which can repeat immediately.
+const _affBags=new Map();
+function shuffled(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
 function setAff(){
   const lvl=getBurnoutLevel();
   const pool=(lvl==='critical'||lvl==='high')?BURN_AFFS:AFFS;
-  const a=pool[Math.floor(Math.random()*pool.length)];
+  let bag=_affBags.get(pool);
+  if(!bag||!bag.length){bag=shuffled(pool);_affBags.set(pool,bag);}
+  const a=bag.pop();
   const e=document.getElementById('affQ');if(e)e.textContent=`"${a.text}"`;
   const e2=document.getElementById('affA');if(e2)e2.textContent=`— ${a.author}`;
 }
@@ -1155,6 +1168,7 @@ function swTab(tab,el){
   ['home','tasks','settings','admin'].forEach(id=>{const s=document.getElementById(id);if(s)s.style.display='none';});
   const t=document.getElementById(tab);if(t)t.style.display='block';
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('act'));el.classList.add('act');
+  if(tab==='home'){setAff();}
   if(tab==='tasks'){buildCatDD();drawAllTasks();}
   if(tab==='settings'){loadNS();updSetInfo();}
   if(tab==='admin'&&presenceChannel){renderAdminPresence(presenceChannel.presenceState());}
